@@ -1,6 +1,5 @@
 import { checkbox, confirm, input, select } from '@inquirer/prompts';
-import cliProgress from 'cli-progress';
-import { formatBytes, formatDuration } from './utils.js';
+import { createProgressView } from './progress-view.js';
 
 export async function promptUrl(defaultValue) {
   return input({
@@ -109,78 +108,16 @@ export function createStatusReporter(logger) {
     if (sink) sink(line);
     else console.log(line);
   };
-  // Во время прогресс-баров вывод через console.log ломает их отрисовку,
-  // поэтому статус можно перенаправить в multibar.log (печатает над барами).
+  // Во время загрузки console.log ломает отрисовку кадра и бесконечно тянет вывод
+  // вниз, поэтому статус перенаправляется в одну строку живого кадра.
   report.redirect = (fn) => { sink = typeof fn === 'function' ? fn : null; };
   return report;
 }
 
-export function createProgressDisplay(items) {
-  const multibar = new cliProgress.MultiBar({
-    clearOnComplete: false,
-    hideCursor: true,
-    stopOnComplete: false,
-    format: '{label} |{bar}| {percentage}% | {details} | {stage}',
-    barsize: 24,
-    fps: 5,
-  }, cliProgress.Presets.shades_classic);
-  const bars = new Map();
-
-  for (const item of items) {
-    const key = itemKey(item);
-    const label = `S${String(item.season).padStart(2, '0')}E${String(item.episode).padStart(2, '0')}${
-      item.episodeEnd ? `-${String(item.episodeEnd).padStart(2, '0')}` : ''
-    }`;
-    bars.set(key, multibar.create(100, 0, {
-      label,
-      details: '—',
-      stage: 'в очереди',
-    }));
-  }
-
-  return {
-    log(text) {
-      multibar.log(`${text}\n`);
-    },
-    state(item, state, extra = {}) {
-      const bar = bars.get(itemKey(item));
-      if (!bar) return;
-      const stages = {
-        resolving: 'ищу ссылку на видео…',
-        downloading: `скачивается${extra.media?.quality ? ` (${extra.media.quality})` : ''}`,
-        completed: extra.value?.skipped ? 'уже был' : 'готово',
-        failed: `ошибка: ${shortError(extra.error)}`,
-      };
-      bar.update(state === 'completed' ? 100 : bar.value, { stage: stages[state] || state });
-    },
-    progress(item, value) {
-      const bar = bars.get(itemKey(item));
-      if (!bar) return;
-      if (value.total > 0) bar.setTotal(100);
-      const percent = value.percent == null ? Math.min(99, bar.value + 0.15) : value.percent;
-      let details = value.downloaded != null
-        ? `${formatBytes(value.downloaded)}${value.total ? ` / ${formatBytes(value.total)}` : ''}`
-        : value.elapsedMs != null
-          ? `${formatDuration(value.elapsedMs)}${value.durationMs ? ` / ${formatDuration(value.durationMs)}` : ''}`
-          : 'подготовка';
-      if (value.skipped) details = 'файл уже существует';
-      bar.update(percent, { details });
-    },
-    stop() {
-      multibar.stop();
-    },
-  };
-}
-
-function itemKey(item) {
-  return `${item.season}:${item.episode}:${item.episodeEnd || ''}`;
-}
-
-function shortError(error) {
-  // Сообщения Playwright многострочные (Timeout…\nCall log:\n…). Схлопываем
-  // переносы в пробелы, иначе они ломают отрисовку прогресс-баров.
-  const text = String(error?.message || error || 'неизвестно').replace(/\s+/g, ' ').trim();
-  return text.length > 55 ? `${text.slice(0, 52)}…` : text;
+// Живой кадр загрузки: название, активный сезон, серии с прогресс-барами и
+// одна строка статуса. Реализация и причины отказа от cli-progress — в progress-view.js.
+export function createProgressDisplay(items, options = {}) {
+  return createProgressView(items, options);
 }
 
 async function promptVoice(message, choices) {
