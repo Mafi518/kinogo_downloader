@@ -89,9 +89,9 @@ try {
   } else if (await confirmStart()) {
     const items = selection.episodes.map((item) => ({ ...item, title: pageInfo.title }));
     const progress = createProgressDisplay(items);
-    // Пока идут прогресс-бары, печатаем статус через multibar.log, иначе
-    // console.log ломает их отрисовку и кажется, что всё зависло.
-    status.redirect((line) => progress.log(line));
+    // Статус уходит в одну строку живого кадра: так он всегда виден внизу
+    // и не добавляет новых строк, из-за которых вывод раньше уезжал вверх.
+    status.redirect((line) => progress.status(line));
     logger.info('Download plan accepted', {
       url,
       title: pageInfo.title,
@@ -244,4 +244,3 @@ function validateUrl(value) {
     throw new Error('Этот адаптер предназначен для страниц kinogo.org.');
   }
 }
-
