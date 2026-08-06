@@ -1,0 +1,8 @@
+node_modules/
+downloads/
+logs/
+.browser-profile/
+.inspect-profile/
+*.part
+*.part.mp4
+.DS_Store

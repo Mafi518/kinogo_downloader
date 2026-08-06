@@ -1,0 +1,31 @@
+{
+  "name": "kinogo-downloader",
+  "version": "1.0.0",
+  "description": "Browser-assisted downloader for media the user is authorized to save",
+  "type": "module",
+  "bin": {
+    "kinogo-downloader": "src/index.js"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "inspect": "node scripts/inspect-page.mjs",
+    "smoke": "node scripts/smoke-adapter.mjs",
+    "test": "node --test",
+    "check": "node --check src/index.js && node --check src/adapters/kinogo.js && node --check src/downloader.js"
+  },
+  "keywords": [
+    "playwright",
+    "media",
+    "downloader"
+  ],
+  "author": "",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@inquirer/prompts": "^8.0.0",
+    "cli-progress": "^3.12.0",
+    "playwright-core": "^1.55.0"
+  }
+}
